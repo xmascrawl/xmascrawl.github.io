@@ -177,9 +177,9 @@
     // View 2: real street map (GPS style) with an icy frost over the tiles
     map.createPane("frost").style.zIndex = 250;
     const street = L.layerGroup([
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-        maxZoom: 20,
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
       }),
       L.rectangle([[-85, -180], [85, 180]], { pane: "frost", stroke: false, fillColor: "#cfe8ff", fillOpacity: 0.22, interactive: false }),
     ]);
@@ -468,6 +468,7 @@
     try {
       await DB.open();
       await maybeReset();
+      $("#guest-name").value = ls.get(KEY.name) || "";
       for (let i = 0; i < C.stops.length; i++) {
         const recs = await DB.get(photoKey(i));
         if (Array.isArray(recs)) mine[i] = recs.map((r) => ({ ...r, url: URL.createObjectURL(r.blob) }));
