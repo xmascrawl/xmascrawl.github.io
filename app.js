@@ -499,8 +499,16 @@
       $("#confirm-reset").onclick = async () => {
         $("#confirm-reset").disabled = true;
         ls.del(KEY.rsvp); ls.del(KEY.name);
-        if (DB.db) await Promise.all(C.stops.map((_, i) => DB.del(photoKey(i)).catch(() => {})));
-        location.replace(location.pathname);
+        try { if (DB.db) await Promise.all(C.stops.map((_, i) => DB.del(photoKey(i)).catch(() => {}))); } catch {}
+        // reset in place (no page reload needed)
+        mine.forEach((arr) => { arr.forEach((p) => URL.revokeObjectURL(p.url)); arr.length = 0; });
+        feedFilter = "all";
+        $("#guest-name").value = "";
+        closeModal();
+        render();
+        fetchCrew();
+        show("invite");
+        toast("All reset. Accept the invite to start again 🎄");
       };
     };
 
