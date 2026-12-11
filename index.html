@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7a0f1c">
+  <title>Christmas Bar Crawl</title>
+  <meta name="claude:search" content="A Christmas bar crawl website. Guests accept or decline a festive invitation, then see a map of numbered bar stops in order, log drink photos at each bar and see the whole crew's photos in a shared feed. Red, green and gold holiday styling with falling snow.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="snow" aria-hidden="true"></div>
+
+  <!-- ============ SCREEN 1: INVITATION ============ -->
+  <section id="invite" class="screen">
+    <div class="card invite-card">
+      <div class="ribbon">✨ You're Invited ✨</div>
+      <h1 id="inv-title"></h1>
+      <p class="host" id="inv-host"></p>
+
+      <div class="details">
+        <div><span>📅</span><b id="inv-date"></b></div>
+        <div><span>⏰</span><b id="inv-time"></b></div>
+        <div><span>📍</span><b id="inv-start"></b></div>
+        <div><span>🎄</span><b id="inv-dress"></b></div>
+      </div>
+
+      <h3>House Rules</h3>
+      <ul id="inv-rules" class="rules"></ul>
+
+      <input id="guest-name" type="text" placeholder="Your name" maxlength="40" autocomplete="given-name">
+
+      <div class="btn-row">
+        <button id="btn-accept" class="btn btn-green">🎅 Accept</button>
+        <button id="btn-decline" class="btn btn-ghost">Decline</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DECLINED SCREEN ============ -->
+  <section id="declined" class="screen hidden">
+    <div class="card invite-card">
+      <h1>Bah, humbug! 🎄</h1>
+      <p class="host">We'll miss you. If you change your mind, there's still room on the sleigh.</p>
+      <div class="btn-row">
+        <button id="btn-reconsider" class="btn btn-green">Okay fine, I'm in 🍻</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2: MAP + STOPS ============ -->
+  <section id="main" class="screen hidden">
+    <header class="topbar">
+      <div>
+        <h2 id="main-title"></h2>
+        <p id="greeting"></p>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label" id="progress-label"></div>
+        <div class="progress"><div id="progress-fill"></div></div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="map-wrap">
+        <div class="lights" aria-hidden="true"></div>
+        <div id="map"></div>
+        <div class="map-badge">
+          <span>🎅 North Pole Express</span>
+          <span class="map-btns">
+            <button id="map-mode" class="btn-sm">🗺️ Street map</button>
+            <button id="whole-route" class="btn-sm">📍 Whole route</button>
+          </span>
+        </div>
+      </div>
+      <div class="stops-col">
+        <div id="stops" class="stops"></div>
+
+        <section id="feed-wrap" class="feed-wrap">
+          <div class="feed-head">
+            <h2>Crew photos</h2>
+            <button id="feed-refresh" class="btn-sm outline">↻ Refresh</button>
+          </div>
+          <p id="feed-status" class="feed-status"></p>
+          <div id="feed-filters" class="chips"></div>
+          <div id="feed" class="feed"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <input type="file" id="file-input" accept="image/*" hidden>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <button class="modal-close" id="modal-close" aria-label="Close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script src="village.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
