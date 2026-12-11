@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <div id="snow" aria-hidden="true"></div>
@@ -67,6 +67,7 @@
       <div class="progress-wrap">
         <div class="progress-label" id="progress-label"></div>
         <div class="progress"><div id="progress-fill"></div></div>
+        <div class="crew-status" id="crew-status"></div>
       </div>
     </header>
 
@@ -88,7 +89,10 @@
         <section id="feed-wrap" class="feed-wrap">
           <div class="feed-head">
             <h2>Crew photos</h2>
-            <button id="feed-refresh" class="btn-sm outline">↻ Refresh</button>
+            <span class="feed-btns">
+              <button id="recap-btn" class="btn-sm btn-red" disabled>🎞️ Night recap</button>
+              <button id="feed-refresh" class="btn-sm outline">↻ Refresh</button>
+            </span>
           </div>
           <p id="feed-status" class="feed-status"></p>
           <div id="feed-filters" class="chips"></div>
@@ -110,8 +114,8 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="config.js?v=4"></script>
-  <script src="village.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="config.js?v=6"></script>
+  <script src="village.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

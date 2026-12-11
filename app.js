@@ -106,8 +106,13 @@
     toastTimer = setTimeout(() => t.classList.add("hidden"), ms);
   }
 
-  function openModal(html) { $("#modal-body").innerHTML = html; $("#modal").classList.remove("hidden"); }
-  function closeModal() { $("#modal").classList.add("hidden"); }
+  function openModal(html, cls = "") {
+    clearInterval(recapTimer);
+    $("#modal .modal-box").className = "modal-box " + cls;
+    $("#modal-body").innerHTML = html;
+    $("#modal").classList.remove("hidden");
+  }
+  function closeModal() { clearInterval(recapTimer); $("#modal").classList.add("hidden"); }
 
   function show(id) {
     ["invite", "declined", "main"].forEach((s) => $("#" + s).classList.toggle("hidden", s !== id));
@@ -332,7 +337,172 @@
     $("#feed").dataset.list = "";
     renderFeed.list = list;
     if (!shared) $("#feed-status").textContent = "Only your photos (shared feed not set up)";
+    $("#recap-btn").disabled = !crew.length;
     render();
+    renderCrewOnMap();
+  }
+
+  // ---------------- Crew on the map ----------------
+  // Each person's latest photo tells us which bar they're at.
+  let crewLayer;
+  const hue = (s) => [...s.toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const initials = (n) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "?";
+  function crewWhereabouts() {
+    const latest = {};
+    crew.forEach((p) => {
+      const k = p.name.trim().toLowerCase();
+      if (!latest[k] || p.time > latest[k].time) latest[k] = { name: p.name, stop: p.stop, time: p.time };
+    });
+    return Object.values(latest);
+  }
+  function renderCrewOnMap() {
+    const people = crewWhereabouts();
+    const byStop = {};
+    people.forEach((x) => (byStop[x.stop] = byStop[x.stop] || []).push(x));
+
+    // status line under the progress bar
+    const busiest = Object.entries(byStop).sort((a, b) => b[1].length - a[1].length)[0];
+    $("#crew-status").textContent = people.length
+      ? `🧝 ${people.length} ${people.length > 1 ? "elves" : "elf"} checked in · most at ${C.stops[busiest[0]].name}`
+      : "";
+
+    if (!map) return;
+    if (!crewLayer) { map.createPane("crew").style.zIndex = 640; crewLayer = L.layerGroup().addTo(map); }
+    crewLayer.clearLayers();
+    const me = (ls.get(KEY.name) || "").trim().toLowerCase();
+    const W = map.getSize().x;
+    Object.entries(byStop).forEach(([i, group]) => {
+      const s = C.stops[i];
+      group.sort((a, b) => b.time - a.time);
+      // put the bubble on whichever side of the bar has more room
+      const side = map.latLngToContainerPoint([s.lat, s.lng]).x > W * 0.55 ? "left" : "right";
+      const avatars = group.slice(0, 3).map((p) =>
+        `<span class="av${p.name.trim().toLowerCase() === me ? " me" : ""}" style="--h:${hue(p.name)}">${esc(initials(p.name))}</span>`).join("");
+      const more = group.length > 3 ? `<span class="av more">+${group.length - 3}</span>` : "";
+      L.marker([s.lat, s.lng], {
+        pane: "crew", zIndexOffset: 2000,
+        icon: L.divIcon({ className: "crew-anchor", html: `<div class="crew-pin ${side}">${avatars}${more}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      })
+        .bindPopup(`<b>🧝 At ${esc(s.name)}</b><br>${group.map((p) => `${esc(p.name)} · ${fmtTime(p.time)}`).join("<br>")}`)
+        .addTo(crewLayer);
+    });
+    if (!renderCrewOnMap.hooked) { renderCrewOnMap.hooked = true; map.on("zoomend moveend", renderCrewOnMap); }
+  }
+
+  // ---------------- End-of-night recap ----------------
+  let recapTimer;
+  function openRecap() {
+    const pics = [...crew].sort((a, b) => a.time - b.time);
+    if (!pics.length) return toast("No photos yet. The recap fills up as the crew logs drinks 📸");
+    const elves = crewWhereabouts().length;
+    const bars = new Set(pics.map((p) => p.stop)).size;
+    const stats = { bars, elves, photos: pics.length };
+    openModal(`
+      <div class="recap">
+        <h2>Night recap</h2>
+        <div class="recap-stats">
+          <div><b>${bars}</b><span>bar${bars > 1 ? "s" : ""}</span></div>
+          <div><b>${elves}</b><span>${elves > 1 ? "elves" : "elf"}</span></div>
+          <div><b>${pics.length}</b><span>photo${pics.length > 1 ? "s" : ""}</span></div>
+        </div>
+        <div class="show">
+          <img id="show-img" alt="">
+          <div class="show-cap" id="show-cap"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-green" id="make-collage">🖼️ Make a collage</button></div>
+        <div id="collage-out"></div>
+      </div>`, "wide");
+
+    let k = 0;
+    const img = $("#show-img"), cap = $("#show-cap");
+    const showPic = () => {
+      const p = pics[k % pics.length];
+      img.style.opacity = 0;
+      setTimeout(() => {
+        img.src = p.url;
+        cap.innerHTML = `<b>${esc(p.name)}</b> @ ${esc(C.stops[p.stop].name)} · ${fmtTime(p.time)}`;
+        img.style.opacity = 1;
+      }, reduced ? 0 : 250);
+      k++;
+    };
+    showPic();
+    clearInterval(recapTimer);
+    if (pics.length > 1) recapTimer = setInterval(showPic, 2600);
+    $("#make-collage").onclick = () => buildCollage(pics, stats);
+  }
+
+  const loadImg = (src) => new Promise((res) => {
+    const i = new Image();
+    i.crossOrigin = "anonymous";
+    i.onload = () => res(i);
+    i.onerror = () => res(null);
+    i.src = src;
+  });
+
+  async function buildCollage(pics, stats) {
+    const btn = $("#make-collage"), out = $("#collage-out");
+    btn.disabled = true; btn.textContent = "Wrapping it up… 🎁";
+    // pick up to 12 photos spread across the night
+    const n = Math.min(12, pics.length);
+    const pick = Array.from({ length: n }, (_, j) => pics[Math.round((j * (pics.length - 1)) / Math.max(1, n - 1))]);
+    const imgs = (await Promise.all(pick.map((p) => loadImg(p.url)))).filter(Boolean);
+    try { await document.fonts.load('700 80px "Mountains of Christmas"'); await document.fonts.load('600 30px "Poppins"'); } catch {}
+
+    const W = 1080, H = 1350, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#a3172a"); g.addColorStop(1, "#4a0812");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = "rgba(255,255,255,.55)";
+    for (let s = 0; s < 120; s++) { x.beginPath(); x.arc(Math.random() * W, Math.random() * H, Math.random() * 3 + 1, 0, 7); x.fill(); }
+
+    x.textAlign = "center"; x.fillStyle = "#fff";
+    x.font = '700 84px "Mountains of Christmas", Georgia, serif';
+    x.fillText(C.title, W / 2, 125);
+    x.font = '500 30px "Poppins", sans-serif'; x.fillStyle = "#f2d7a0";
+    x.fillText(C.date, W / 2, 178);
+
+    const cols = imgs.length <= 1 ? 1 : imgs.length <= 4 ? 2 : imgs.length <= 9 ? 3 : 4;
+    const rows = Math.max(1, Math.ceil(imgs.length / cols));
+    const gap = 14, top = 225, areaW = W - 120, areaH = H - top - 190;
+    const cell = Math.min((areaW - gap * (cols - 1)) / cols, (areaH - gap * (rows - 1)) / rows);
+    const gridW = cols * cell + (cols - 1) * gap, gridH = rows * cell + (rows - 1) * gap;
+    const ox = (W - gridW) / 2, oy = top + (areaH - gridH) / 2;
+    imgs.forEach((im, j) => {
+      const row = Math.floor(j / cols), inRow = row === rows - 1 ? imgs.length - row * cols : cols;
+      const rowOx = ox + ((cols - inRow) * (cell + gap)) / 2;   // centre a short last row
+      const cx = rowOx + (j % cols) * (cell + gap), cy = oy + row * (cell + gap);
+      const sc = Math.max(cell / im.width, cell / im.height), sw = cell / sc, sh = cell / sc;
+      x.save();
+      x.beginPath(); x.roundRect(cx, cy, cell, cell, 18); x.clip();
+      x.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, cx, cy, cell, cell);
+      x.restore();
+      x.lineWidth = 6; x.strokeStyle = "#fff"; x.beginPath(); x.roundRect(cx, cy, cell, cell, 18); x.stroke();
+    });
+
+    x.fillStyle = "#fff"; x.font = '600 40px "Poppins", sans-serif';
+    x.fillText(`${stats.bars} bars · ${stats.elves} elves · ${stats.photos} photos`, W / 2, H - 105);
+    x.font = '400 26px "Poppins", sans-serif'; x.fillStyle = "#f2d7a0";
+    x.fillText("🎄 " + location.host, W / 2, H - 55);
+
+    let blob;
+    try { blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9)); } catch { blob = null; }
+    btn.disabled = false; btn.textContent = "🖼️ Remake collage";
+    if (!blob) { out.innerHTML = `<p class="tiny">Couldn't build the collage on this device. Try again on another phone.</p>`; return; }
+
+    const url = URL.createObjectURL(blob);
+    const file = new File([blob], "xmas-crawl-recap.jpg", { type: "image/jpeg" });
+    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+    out.innerHTML = `
+      <img class="big collage" src="${url}" alt="Crawl collage">
+      <div class="btn-row">
+        ${canShare ? `<button class="btn btn-red" id="share-collage">📤 Share collage</button>` : ""}
+        <a class="btn btn-ghost dl" href="${url}" download="xmas-crawl-recap.jpg">⬇️ Download</a>
+      </div>
+      <p class="tiny">On iPhone you can also press and hold the picture to save it.</p>`;
+    if (canShare) $("#share-collage").onclick = () =>
+      navigator.share({ files: [file], text: `🎄 ${C.title}: ${stats.bars} bars, ${stats.elves} elves, ${stats.photos} photos!` }).catch(() => {});
   }
 
   // ---------------- Check-in flow ----------------
@@ -438,8 +608,12 @@
       <h2>🎉 You conquered the crawl!</h2>
       <p>${name ? esc(name) + ", all" : "All"} ${C.stops.length} bars and ${drinks} drinks. Santa is proud. Drink some water and get home safe! 🛷</p>
       <div class="gallery">${mine.map((a) => `<img src="${a[0].url}" alt="">`).join("")}</div>
-      <div class="btn-row"><button class="btn btn-green" id="close-celebrate">Ho ho ho 🎅</button></div>`);
+      <div class="btn-row">
+        <button class="btn btn-red" id="see-recap">🎞️ See the crew recap</button>
+        <button class="btn btn-green" id="close-celebrate">Ho ho ho 🎅</button>
+      </div>`);
     $("#close-celebrate").onclick = closeModal;
+    $("#see-recap").onclick = openRecap;
   }
 
   // ---------------- RSVP ----------------
@@ -541,6 +715,7 @@
       bigPhoto({ url: p.url, title: `${p.name} @ ${C.stops[p.stop].name}`, sub: `Stop ${p.stop + 1} · ${fmtTime(p.time)}` });
     });
     $("#feed-refresh").onclick = () => { $("#feed-status").textContent = "Refreshing…"; fetchCrew(); };
+    $("#recap-btn").onclick = openRecap;
 
     $("#file-input").addEventListener("change", onPhotoChosen);
     $("#modal-close").onclick = closeModal;

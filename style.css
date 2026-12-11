@@ -268,6 +268,44 @@ h1, h2 { font-family: "Mountains of Christmas", cursive; margin: 0; }
 .sleigh span:first-child { font-size: 22px; margin-right: -4px; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
 
+/* ---------- Crew on the map ---------- */
+.crew-status { margin-top: 6px; font-size: 13px; color: #fff; opacity: .92; min-height: 1em; }
+.crew-anchor { position: absolute; }
+.crew-pin { position: absolute; top: -40px; }
+.crew-pin.right { left: 14px; }
+.crew-pin.left { right: 14px; }
+.crew-pin {
+  display: flex; align-items: center; padding: 3px 6px 3px 10px; border-radius: 999px;
+  background: #fff; border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(0,0,0,.35);
+  width: max-content; animation: crewIn .5s cubic-bezier(.2,1.5,.4,1);
+}
+.crew-pin .av {
+  width: 26px; height: 26px; margin-left: -8px; border-radius: 50%;
+  display: grid; place-items: center; font: 700 11px "Poppins", sans-serif; color: #fff;
+  background: hsl(var(--h) 62% 40%); border: 2px solid #fff;
+}
+.crew-pin .av.me { box-shadow: 0 0 0 2px var(--red); }
+.crew-pin .av.more { background: #6b5d55; }
+@keyframes crewIn { from { transform: scale(.3); opacity: 0; } }
+
+/* ---------- Night recap ---------- */
+.feed-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.btn-sm:disabled { opacity: .45; cursor: default; }
+.modal-box.wide { max-width: 560px; }
+.recap h2 { margin-bottom: 12px; }
+.recap-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.recap-stats div { background: #fff; border-radius: 14px; padding: 10px 4px; border: 1.5px solid #eadfcd; }
+.recap-stats b { display: block; font-size: 30px; color: var(--red); line-height: 1.1; }
+.recap-stats span { font-size: 12px; color: var(--muted); }
+.show { position: relative; aspect-ratio: 1; width: min(100%, 46vh); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b1a14; margin-bottom: 14px; }
+.show img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .25s; }
+.show-cap {
+  position: absolute; inset: auto 0 0 0; padding: 30px 12px 10px; color: #fff; font-size: 13px; text-align: left;
+  background: linear-gradient(transparent, rgba(0,0,0,.75));
+}
+.collage { margin-top: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.btn.dl { display: grid; place-items: center; text-decoration: none; }
+
 .reset-link {
   margin-top: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer;
   font: 600 13px "Poppins", sans-serif; color: #fff; background: rgba(255,255,255,.14);
