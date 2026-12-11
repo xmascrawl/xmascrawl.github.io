@@ -268,6 +268,35 @@ h1, h2 { font-family: "Mountains of Christmas", cursive; margin: 0; }
 .sleigh span:first-child { font-size: 22px; margin-right: -4px; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
 
+/* ---------- Phones & touch ---------- */
+.btn-sm { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
+.chip { min-height: 40px; }
+.modal-close { width: 44px; height: 44px; top: 4px; right: 6px; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+html { -webkit-text-size-adjust: 100%; }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (pointer: coarse), (max-width: 600px) {
+  #map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
+}
+@media (max-width: 600px) {
+  .topbar { padding: 14px 16px 6px; }
+  .topbar h2 { font-size: 28px; }
+  .progress-wrap { flex: 1 1 100%; }
+  .layout { padding: 0 10px 24px; gap: 12px; }
+  .map-wrap { height: 52vh; min-height: 300px; }
+  .map-badge { bottom: 22px; left: 8px; right: 8px; }
+  .map-badge > span:first-child { display: none; }
+  .map-btns { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .map-btns .btn-sm { font-size: 12px; padding: 8px 10px; }
+  .stop { padding: 12px; gap: 10px; }
+  .num { width: 34px; height: 34px; }
+  .info h3 { font-size: 16px; }
+  .invite-card { padding: 30px 20px 22px; }
+  .invite-card h1 { font-size: 38px; }
+  .feed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal-box { padding: 26px 16px 18px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .map-snow, #snow { display: none; }

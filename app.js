@@ -224,12 +224,12 @@
     map.on("zoomend", labels);
     labels();
 
-    $("#whole-route").onclick = () => map.flyToBounds(bounds, { padding: [40, 40], duration: 1.2 });
+    $("#whole-route").onclick = () => map.flyToBounds(bounds, { paddingTopLeft: [30, 40], paddingBottomRight: [30, 90], duration: 1.2 });
 
     // Intro: swoop in from above like Santa arriving
     setTimeout(() => {
       map.invalidateSize();
-      map.flyToBounds(bounds, { padding: [40, 40], duration: reduced ? 0 : 2.2 });
+      map.flyToBounds(bounds, { paddingTopLeft: [30, 40], paddingBottomRight: [30, 90], duration: reduced ? 0 : 2.2 });
     }, 250);
   }
 
