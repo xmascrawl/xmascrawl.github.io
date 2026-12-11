@@ -198,6 +198,7 @@
   function fillInvite() {
     document.title = C.title;
     $("#inv-title").textContent = C.title;
+    $("#env-title").textContent = C.title;
     $("#inv-host").textContent = C.host;
     $("#inv-date").textContent = C.date;
     $("#inv-time").textContent = `Starts at ${C.startTime}`;
@@ -740,6 +741,22 @@
     $("#see-recap").onclick = openRecap;
   }
 
+  // ---------------- Envelope intro ----------------
+  function sealEnvelope() {
+    $("#invite").classList.add("sealed");
+    $("#env-wrap").classList.remove("open", "leaving");
+  }
+  function openEnvelope() {
+    const wrap = $("#env-wrap");
+    if (wrap.classList.contains("open")) return;
+    wrap.classList.add("open");
+    setTimeout(() => wrap.classList.add("leaving"), reduced ? 0 : 1350);
+    setTimeout(() => {
+      $("#invite").classList.remove("sealed");
+      window.scrollTo(0, 0);
+    }, reduced ? 0 : 1750);
+  }
+
   // ---------------- RSVP ----------------
   function showMain() {
     const name = ls.get(KEY.name);
@@ -782,7 +799,8 @@
       toast("🎅 You're on the list! See you at stop #1.");
     };
     $("#btn-decline").onclick = () => { ls.set(KEY.rsvp, "declined"); show("declined"); };
-    $("#btn-reconsider").onclick = () => { ls.del(KEY.rsvp); show("invite"); };
+    $("#envelope").onclick = openEnvelope;
+    $("#btn-reconsider").onclick = () => { ls.del(KEY.rsvp); $("#invite").classList.remove("sealed"); show("invite"); };
 
     // Start over: wipe this phone's RSVP, name and logged drinks (shared crew photos stay)
     $("#btn-reset").onclick = () => {
@@ -805,6 +823,7 @@
         closeModal();
         render();
         fetchCrew();
+        sealEnvelope();
         show("invite");
         toast("All reset. Accept the invite to start again 🎄");
       };

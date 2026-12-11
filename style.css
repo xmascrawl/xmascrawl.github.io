@@ -268,6 +268,86 @@ h1, h2 { font-family: "Mountains of Christmas", cursive; margin: 0; }
 .sleigh span:first-child { font-size: 22px; margin-right: -4px; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
 
+/* ---------- Envelope intro ---------- */
+#invite { flex-direction: column; }
+#invite.sealed .invite-card { display: none; }
+#invite:not(.sealed) .env-wrap { display: none; }
+.env-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; perspective: 900px; }
+.env-to, .env-hint { margin: 0; color: #fff; text-align: center; }
+.env-to { font-family: "Mountains of Christmas", cursive; font-size: 24px; opacity: .95; }
+.env-hint { font-size: 15px; font-weight: 600; animation: hint 1.8s ease-in-out infinite; }
+@keyframes hint { 50% { opacity: .45; transform: translateY(3px); } }
+
+.envelope {
+  position: relative; width: min(86vw, 360px); aspect-ratio: 3 / 2; padding: 0; border: 0;
+  background: none; cursor: pointer; transform-style: preserve-3d;
+  animation: wiggle 4s ease-in-out infinite;
+  filter: drop-shadow(0 18px 28px rgba(0,0,0,.45));
+}
+.envelope:focus-visible { outline: 3px solid var(--gold); outline-offset: 8px; border-radius: 12px; }
+@keyframes wiggle { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-3deg); } 90% { transform: rotate(3deg); } 94% { transform: rotate(-2deg); } }
+.envelope > span { position: absolute; }
+.env-back { inset: 0; background: #8f0d17; border-radius: 12px; }
+.env-letter {
+  left: 6%; right: 6%; top: 8%; bottom: 6%; z-index: 2; border-radius: 8px;
+  background: var(--cream); border: 2px solid var(--gold);
+  display: grid; place-items: start center; padding-top: 10%;
+  transition: transform .7s cubic-bezier(.2,.9,.3,1.2) .55s;
+}
+.env-letter-in { font: 600 13px "Poppins", sans-serif; color: var(--green); text-align: center; line-height: 1.5; }
+.env-letter-in b { font-family: "Mountains of Christmas", cursive; font-size: 24px; color: var(--red); }
+.env-front {
+  inset: 0; z-index: 3; border-radius: 12px;
+  background: linear-gradient(160deg, #c8312f, #a3172a);
+  clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+}
+.env-stamp {
+  position: absolute; right: 7%; bottom: 10%; width: 46px; height: 54px; display: grid; place-items: center;
+  font-size: 26px; background: var(--cream); border: 3px dotted #c8312f; outline: 2px solid var(--cream);
+  transform: rotate(6deg);
+}
+.env-flap {
+  left: 0; right: 0; top: 0; height: 58%; z-index: 4; transform-origin: top center;
+  background: linear-gradient(180deg, #b3141f, #8f0d17);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  border-radius: 12px 12px 0 0;
+  transition: transform .55s ease-in .25s, z-index 0s .55s;
+}
+.env-seal {
+  left: 50%; top: 58%; z-index: 5; width: 58px; height: 58px; transform: translate(-50%, -50%);
+  display: grid; place-items: center; font-size: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe69a, #e0a92e 55%, #a8741a);
+  box-shadow: 0 3px 8px rgba(0,0,0,.4), inset 0 0 0 4px rgba(255,255,255,.25);
+  animation: sealPulse 1.8s ease-in-out infinite;
+  transition: transform .3s ease-in, opacity .3s;
+}
+@keyframes sealPulse { 50% { box-shadow: 0 3px 8px rgba(0,0,0,.4), inset 0 0 0 4px rgba(255,255,255,.25), 0 0 0 10px rgba(232,184,74,.25); } }
+.env-sparkles { inset: 0; z-index: 6; pointer-events: none; }
+.env-sparkles i { position: absolute; left: 50%; top: 40%; font-style: normal; font-size: 22px; opacity: 0; }
+
+/* opening sequence */
+.env-wrap.open .envelope { animation: none; }
+.env-wrap.open .env-hint, .env-wrap.open .env-to { opacity: 0; transition: opacity .3s; }
+.env-wrap.open .env-seal { transform: translate(-50%, -50%) scale(0); opacity: 0; animation: none; }
+.env-wrap.open .env-flap { transform: rotateX(180deg); z-index: 1; }
+.env-wrap.open .env-letter { transform: translateY(-62%); }
+.env-wrap.open .env-sparkles i { animation: burst 1s ease-out .15s forwards; }
+.env-wrap.open .env-sparkles i:nth-child(1) { --x: -130px; --y: -90px; }
+.env-wrap.open .env-sparkles i:nth-child(2) { --x: 120px; --y: -110px; }
+.env-wrap.open .env-sparkles i:nth-child(3) { --x: -160px; --y: 10px; }
+.env-wrap.open .env-sparkles i:nth-child(4) { --x: 160px; --y: 0px; }
+.env-wrap.open .env-sparkles i:nth-child(5) { --x: -60px; --y: -150px; }
+.env-wrap.open .env-sparkles i:nth-child(6) { --x: 60px; --y: -160px; }
+.env-wrap.open .env-sparkles i:nth-child(7) { --x: -110px; --y: 90px; }
+.env-wrap.open .env-sparkles i:nth-child(8) { --x: 110px; --y: 90px; }
+@keyframes burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.2) rotate(40deg); }
+}
+.env-wrap.leaving { animation: envOut .45s ease-in forwards; }
+@keyframes envOut { to { opacity: 0; transform: scale(.9) translateY(30px); } }
+
 /* ---------- Water rounds ---------- */
 .water-tag { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #1f6fa8; }
 .water-pop { font-size: 54px; line-height: 1; margin-bottom: 4px; animation: drip 1.4s ease-in-out infinite; }
