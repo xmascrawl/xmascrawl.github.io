@@ -9,6 +9,7 @@
 
   const mine = C.stops.map(() => []);   // my drinks per stop: [{ blob, time, path, shared, url }]
   let crew = [];                         // everyone's shared photos: [{ url, name, stop, time }]
+  let comments = [];                     // everyone's comments: [{ id, stop, name, body, time }]
   let map, markers = [], pendingStop = null, feedFilter = "all";
   let sleigh, trail, sleighAt = 0;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -69,6 +70,7 @@
   }
 
   async function fetchCrew() {
+    await fetchComments();
     if (!shared) {
       crew = mine.flatMap((arr, i) => arr.map((p) => ({ url: p.url, name: ls.get(KEY.name) || "You", stop: i, time: p.time })));
       return renderFeed();
@@ -96,6 +98,39 @@
     renderFeed();
   }
 
+  // ---------------- Comments (Supabase table crawl_comments) ----------------
+  const LOCAL_COMMENTS = `${slug}_comments`;
+  async function fetchComments() {
+    if (!shared) {
+      try { comments = JSON.parse(ls.get(LOCAL_COMMENTS) || "[]"); } catch { comments = []; }
+      return;
+    }
+    try {
+      const r = await fetch(`${SB.url}/rest/v1/crawl_comments?crawl=eq.${encodeURIComponent(slug)}&select=id,stop,name,body,created_at&order=created_at.asc&limit=2000`, { headers: sbHeaders() });
+      if (!r.ok) return;
+      comments = (await r.json()).map((c) => ({ id: c.id, stop: c.stop, name: c.name, body: c.body, time: Date.parse(c.created_at) }));
+    } catch {}
+  }
+  async function postComment(stop, body) {
+    const name = (ls.get(KEY.name) || "Guest").slice(0, 40);
+    if (!shared) {
+      comments.push({ id: Date.now(), stop, name, body, time: Date.now() });
+      ls.set(LOCAL_COMMENTS, JSON.stringify(comments));
+      return true;
+    }
+    try {
+      const r = await fetch(`${SB.url}/rest/v1/crawl_comments`, {
+        method: "POST",
+        headers: { ...sbHeaders(), "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify({ crawl: slug, stop, name, body }),
+      });
+      if (!r.ok) return false;
+      const [c] = await r.json();
+      comments.push({ id: c.id, stop: c.stop, name: c.name, body: c.body, time: Date.parse(c.created_at) });
+      return true;
+    } catch { return false; }
+  }
+
   // ---------------- Helpers ----------------
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -112,12 +147,12 @@
   }
 
   function openModal(html, cls = "") {
-    clearInterval(recapTimer);
+    clearInterval(recapTimer); clearInterval(talkTimer);
     $("#modal .modal-box").className = "modal-box " + cls;
     $("#modal-body").innerHTML = html;
     $("#modal").classList.remove("hidden");
   }
-  function closeModal() { clearInterval(recapTimer); $("#modal").classList.add("hidden"); }
+  function closeModal() { clearInterval(recapTimer); clearInterval(talkTimer); $("#modal").classList.add("hidden"); }
 
   function show(id) {
     ["invite", "declined", "main"].forEach((s) => $("#" + s).classList.toggle("hidden", s !== id));
@@ -311,7 +346,7 @@
             <div class="actions">
               <a class="btn-sm outline" href="${dir}" target="_blank" rel="noopener">🧭 Directions</a>
               ${action}
-              ${shared && crewCount ? `<button class="btn-sm link" data-filter="${i}">👥 ${crewCount} crew pic${crewCount > 1 ? "s" : ""}</button>` : ""}
+              <button class="btn-sm outline" data-talk="${i}">💬 Photos & comments${(() => { const n = crewCount + comments.filter((c) => c.stop === i).length; return n ? ` <span class="count">${n}</span>` : ""; })()}</button>
             </div>
             ${n ? `<div class="mythumbs">${mine[i].map((p, k) => `<img class="thumb" src="${p.url}" alt="" data-view="${i}:${k}">`).join("")}</div>` : ""}
           </div>
@@ -394,6 +429,67 @@
         .addTo(crewLayer);
     });
     if (!renderCrewOnMap.hooked) { renderCrewOnMap.hooked = true; map.on("zoomend moveend", renderCrewOnMap); }
+  }
+
+  // ---------------- Photos & comments per stop ----------------
+  let talkTimer;
+  function openStopTalk(i) {
+    const s = C.stops[i];
+    openModal(`
+      <div class="talk">
+        <h2>${esc(s.name)}</h2>
+        <p class="tiny">Stop ${i + 1} · photos & comments from the crew</p>
+        <div class="talk-photos" id="talk-photos"></div>
+        <div class="talk-list" id="talk-list" aria-live="polite"></div>
+        <form class="talk-form" id="talk-form">
+          <input id="talk-input" maxlength="280" placeholder="Say something festive…" autocomplete="off" aria-label="Your comment">
+          <button class="btn btn-red" id="talk-send" type="submit">Send</button>
+        </form>
+        <p class="tiny" id="talk-note">Posting as <b>${esc(ls.get(KEY.name) || "Guest")}</b></p>
+      </div>`, "wide");
+
+    const me = (ls.get(KEY.name) || "").trim().toLowerCase();
+    const draw = () => {
+      const pics = crew.filter((p) => p.stop === i).sort((a, b) => a.time - b.time);
+      $("#talk-photos").innerHTML = pics.length
+        ? pics.map((p, k) => `<img src="${esc(p.url)}" alt="" loading="lazy" data-k="${k}" title="${esc(p.name)}">`).join("")
+        : `<p class="empty">No photos here yet 📸</p>`;
+      $("#talk-photos").onclick = (e) => {
+        const k = e.target.dataset && e.target.dataset.k;
+        if (k == null) return;
+        const p = pics[+k];
+        bigPhoto({ url: p.url, title: `${p.name} @ ${s.name}`, sub: `Stop ${i + 1} · ${fmtTime(p.time)}` });
+      };
+      const list = comments.filter((c) => c.stop === i);
+      const box = $("#talk-list");
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+      box.innerHTML = list.length
+        ? list.map((c) => `
+            <div class="msg${c.name.trim().toLowerCase() === me ? " mine" : ""}">
+              <span class="av" style="--h:${hue(c.name)}">${esc(initials(c.name))}</span>
+              <div><b>${esc(c.name)}</b> <time>${fmtTime(c.time)}</time><p>${esc(c.body)}</p></div>
+            </div>`).join("")
+        : `<p class="empty">No comments yet. Start the chatter! 🎄</p>`;
+      if (atBottom || draw.first) box.scrollTop = box.scrollHeight;
+      draw.first = false;
+    };
+    draw.first = true;
+    draw();
+
+    $("#talk-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const input = $("#talk-input"), body = input.value.trim();
+      if (!body) return;
+      $("#talk-send").disabled = true;
+      const ok = await postComment(i, body.slice(0, 280));
+      $("#talk-send").disabled = false;
+      if (!ok) return toast("Couldn't post that. Check your signal and try again.");
+      input.value = "";
+      draw.first = true; draw(); render();
+    };
+
+    // keep it fresh while it's open
+    talkTimer = setInterval(async () => { await fetchCrew(); if (document.getElementById("talk-list")) draw(); }, 10000);
   }
 
   // ---------------- End-of-night recap ----------------
@@ -715,9 +811,10 @@
     };
 
     $("#stops").addEventListener("click", (e) => {
-      const t = e.target.closest("[data-checkin],[data-view],[data-fly],[data-filter]");
+      const t = e.target.closest("[data-checkin],[data-view],[data-fly],[data-filter],[data-talk]");
       if (!t) return;
-      if (t.dataset.checkin) startCheckIn(+t.dataset.checkin);
+      if (t.dataset.talk) openStopTalk(+t.dataset.talk);
+      else if (t.dataset.checkin) startCheckIn(+t.dataset.checkin);
       else if (t.dataset.view) {
         const [i, k] = t.dataset.view.split(":").map(Number), p = mine[i][k];
         bigPhoto({ url: p.url, blob: p.blob, title: C.stops[i].name, sub: `Stop ${i + 1} · your drink #${k + 1} · ${fmtTime(p.time)}` });

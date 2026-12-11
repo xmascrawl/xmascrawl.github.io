@@ -293,6 +293,35 @@ h1, h2 { font-family: "Mountains of Christmas", cursive; margin: 0; }
 .crew-pin .av.more { background: #6b5d55; }
 @keyframes crewIn { from { transform: scale(.3); opacity: 0; } }
 
+/* ---------- Photos & comments ---------- */
+.btn-sm .count { background: var(--red); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px; margin-left: 2px; }
+.talk h2 { margin-bottom: 2px; }
+.talk .tiny { margin: 0 0 12px !important; }
+.talk-photos { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scroll-snap-type: x mandatory; }
+.talk-photos img { flex: none; width: 84px; height: 84px; object-fit: cover; border-radius: 12px; cursor: pointer; scroll-snap-align: start; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.talk-photos .empty, .talk-list .empty { width: 100%; margin: 6px 0; font-size: 13px; color: var(--muted); text-align: center; }
+.talk-list {
+  text-align: left; max-height: 34vh; overflow-y: auto; background: #fff; border: 1.5px solid #eadfcd;
+  border-radius: 14px; padding: 8px; margin-bottom: 10px; display: grid; gap: 8px; align-content: start;
+}
+.msg { display: flex; gap: 8px; align-items: flex-start; }
+.msg .av {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 11px "Poppins", sans-serif; color: #fff; background: hsl(var(--h) 62% 40%);
+}
+.msg > div { background: #f6efe3; border-radius: 4px 14px 14px 14px; padding: 6px 10px; min-width: 0; }
+.msg.mine > div { background: #e5f2e8; }
+.msg b { font-size: 13px; }
+.msg time { font-size: 11px; color: var(--muted); margin-left: 4px; }
+.msg p { margin: 2px 0 0 !important; font-size: 14px; color: var(--ink) !important; overflow-wrap: anywhere; }
+.talk-form { display: flex; gap: 8px; }
+.talk-form input {
+  flex: 1; min-width: 0; padding: 12px 14px; font: inherit; font-size: 16px;
+  border: 2px solid #e2d6c4; border-radius: 12px; background: #fff;
+}
+.talk-form input:focus { outline: none; border-color: var(--gold); }
+.talk-form .btn { flex: none; padding: 12px 18px; }
+
 /* ---------- Night recap ---------- */
 .feed-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .btn-sm:disabled { opacity: .45; cursor: default; }
