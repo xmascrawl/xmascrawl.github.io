@@ -2,7 +2,7 @@
   const C = window.CRAWL;
   const $ = (s) => document.querySelector(s);
   const slug = C.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const KEY = { rsvp: `${slug}_rsvp`, name: `${slug}_name` };
+  const KEY = { rsvp: `${slug}_rsvp`, name: `${slug}_name`, water: `${slug}_water` };
   const photoKey = (i) => `${slug}_stop_${i}`;
   const SB = C.supabase || {};
   const shared = !!(SB.url && SB.anonKey && SB.bucket);
@@ -44,6 +44,11 @@
     set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
     del: (k) => { try { localStorage.removeItem(k); } catch {} },
   };
+
+  // ---------------- Water rounds ----------------
+  const WATER = Math.max(0, +C.waterEvery || 0);
+  const isWaterStop = (i) => WATER > 0 && (i + 1) % WATER === 0 && i < C.stops.length - 1;
+  const waters = () => +(ls.get(KEY.water) || 0);
 
   // ---------------- Shared feed (Supabase Storage) ----------------
   const sbHeaders = () => ({ apikey: SB.anonKey, Authorization: `Bearer ${SB.anonKey}` });
@@ -282,7 +287,8 @@
   function render() {
     const done = mine.filter((a) => a.length).length;
     const drinks = mine.reduce((n, a) => n + a.length, 0);
-    $("#progress-label").textContent = `🍹 ${done} of ${C.stops.length} bars · ${drinks} drink${drinks === 1 ? "" : "s"}`;
+    const w = waters();
+    $("#progress-label").textContent = `🍹 ${done} of ${C.stops.length} bars · ${drinks} drink${drinks === 1 ? "" : "s"}${w ? ` · 💧 ${w} water${w === 1 ? "" : "s"}` : ""}`;
     $("#progress-fill").style.width = `${(done / C.stops.length) * 100}%`;
 
     $("#stops").innerHTML = C.stops.map((s, i) => {
@@ -301,6 +307,7 @@
             <h3 data-fly="${i}">${esc(s.name)}</h3>
             <p class="meta">${s.time ? esc(s.time) + " · " : ""}${esc(s.address)}</p>
             ${s.note ? `<p class="special">💡 ${esc(s.note)}</p>` : ""}
+            ${isWaterStop(i) ? `<p class="water-tag">💧 Water round: grab a glass of water here</p>` : ""}
             <div class="actions">
               <a class="btn-sm outline" href="${dir}" target="_blank" rel="noopener">🧭 Directions</a>
               ${action}
@@ -574,7 +581,8 @@
     if (wasDone) return;
     if (mine.every((a) => a.length)) return celebrate();
     const next = mine.findIndex((a) => !a.length);
-    setTimeout(() => toast(`Next stop: ${C.stops[next].name} 🎄`, 4000), shared ? 3600 : 0);
+    if (isWaterStop(i)) setTimeout(() => waterPrompt(i, next), shared ? 1500 : 600);
+    else setTimeout(() => toast(`Next stop: ${C.stops[next].name} 🎄`, 4000), shared ? 3600 : 0);
     document.getElementById(`stop-${next}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     map.flyTo([C.stops[next].lat, C.stops[next].lng], 16);
   }
@@ -601,12 +609,32 @@
       navigator.share({ files: [new File([blob], "drink.jpg", { type: "image/jpeg" })], text: `🍻 ${title}` }).catch(() => {});
   }
 
+  function waterPrompt(i, next) {
+    openModal(`
+      <div class="water-pop">💧</div>
+      <h2>Water round!</h2>
+      <p>${i + 1} bars down. Grab a glass of water before heading to <b>${esc(C.stops[next].name)}</b>. Future you says thanks. 🎅</p>
+      <div class="btn-row">
+        <button class="btn btn-green" id="water-done">✓ Got my water</button>
+        <button class="btn btn-ghost" id="water-later">Remind me later</button>
+      </div>`);
+    $("#water-done").onclick = () => {
+      ls.set(KEY.water, String(waters() + 1));
+      closeModal(); render();
+      toast(`Hydration elf! 💧 Next stop: ${C.stops[next].name}`, 4000);
+    };
+    $("#water-later").onclick = () => {
+      closeModal();
+      toast(`Next stop: ${C.stops[next].name} 🎄 (don't forget that water 💧)`, 4500);
+    };
+  }
+
   function celebrate() {
     const name = ls.get(KEY.name);
     const drinks = mine.reduce((n, a) => n + a.length, 0);
     openModal(`
       <h2>🎉 You conquered the crawl!</h2>
-      <p>${name ? esc(name) + ", all" : "All"} ${C.stops.length} bars and ${drinks} drinks. Santa is proud. Drink some water and get home safe! 🛷</p>
+      <p>${name ? esc(name) + ", all" : "All"} ${C.stops.length} bars and ${drinks} drinks${waters() ? `, plus ${waters()} water round${waters() === 1 ? "" : "s"}` : ""}. Santa is proud. Drink some water and get home safe! 🛷</p>
       <div class="gallery">${mine.map((a) => `<img src="${a[0].url}" alt="">`).join("")}</div>
       <div class="btn-row">
         <button class="btn btn-red" id="see-recap">🎞️ See the crew recap</button>
@@ -629,7 +657,7 @@
   // Add ?reset or #reset to the URL to wipe your RSVP + photos on this phone (handy for testing)
   async function maybeReset() {
     if (!new URLSearchParams(location.search).has("reset") && location.hash !== "#reset") return;
-    ls.del(KEY.rsvp); ls.del(KEY.name);
+    ls.del(KEY.rsvp); ls.del(KEY.name); ls.del(KEY.water);
     await Promise.all(C.stops.map((_, i) => DB.del(photoKey(i)).catch(() => {})));
     history.replaceState(null, "", location.pathname);
   }
@@ -672,7 +700,7 @@
       $("#cancel-reset").onclick = closeModal;
       $("#confirm-reset").onclick = async () => {
         $("#confirm-reset").disabled = true;
-        ls.del(KEY.rsvp); ls.del(KEY.name);
+        ls.del(KEY.rsvp); ls.del(KEY.name); ls.del(KEY.water);
         try { if (DB.db) await Promise.all(C.stops.map((_, i) => DB.del(photoKey(i)).catch(() => {}))); } catch {}
         // reset in place (no page reload needed)
         mine.forEach((arr) => { arr.forEach((p) => URL.revokeObjectURL(p.url)); arr.length = 0; });

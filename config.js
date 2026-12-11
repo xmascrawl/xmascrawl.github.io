@@ -23,6 +23,9 @@ window.CRAWL = {
   // true  = a stop unlocks only after a drink is logged at the stop before it
   requireOrder: true,
 
+  // 💧 Water round reminder after every N bars (set to 0 to turn off)
+  waterEvery: 2,
+
   // true  = guests must be physically near the bar to upload (uses phone GPS)
   checkLocation: false,
   checkRadiusMeters: 150,

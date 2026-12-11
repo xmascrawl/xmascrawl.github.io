@@ -268,6 +268,11 @@ h1, h2 { font-family: "Mountains of Christmas", cursive; margin: 0; }
 .sleigh span:first-child { font-size: 22px; margin-right: -4px; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
 
+/* ---------- Water rounds ---------- */
+.water-tag { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #1f6fa8; }
+.water-pop { font-size: 54px; line-height: 1; margin-bottom: 4px; animation: drip 1.4s ease-in-out infinite; }
+@keyframes drip { 50% { transform: translateY(6px) scale(1.06); } }
+
 /* ---------- Crew on the map ---------- */
 .crew-status { margin-top: 6px; font-size: 13px; color: #fff; opacity: .92; min-height: 1em; }
 .crew-anchor { position: absolute; }
