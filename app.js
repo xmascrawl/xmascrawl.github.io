@@ -131,6 +131,18 @@
     } catch { return false; }
   }
 
+  // ---------------- RSVPs (host-only list in Supabase) ----------------
+  // Guests can only add a row; only the host can read them in the Supabase dashboard.
+  function sendRsvp(status, name) {
+    if (!shared) return;
+    fetch(`${SB.url}/rest/v1/crawl_rsvps`, {
+      method: "POST",
+      headers: { ...sbHeaders(), "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ crawl: slug, status, name: (name || "Someone").slice(0, 40) }),
+      keepalive: true,
+    }).catch(() => {});
+  }
+
   // ---------------- Helpers ----------------
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -795,10 +807,17 @@
       if (!n) { $("#guest-name").focus(); $("#guest-name").classList.add("shake"); setTimeout(() => $("#guest-name").classList.remove("shake"), 500); return toast("Add your name so the crew knows whose drink is whose 🎅"); }
       ls.set(KEY.name, n);
       ls.set(KEY.rsvp, "accepted");
+      sendRsvp("accepted", n);
       showMain();
       toast("🎅 You're on the list! See you at stop #1.");
     };
-    $("#btn-decline").onclick = () => { ls.set(KEY.rsvp, "declined"); show("declined"); };
+    $("#btn-decline").onclick = () => {
+      const n = $("#guest-name").value.trim();
+      if (n) ls.set(KEY.name, n);
+      ls.set(KEY.rsvp, "declined");
+      sendRsvp("declined", n || "Someone (no name)");
+      show("declined");
+    };
     $("#envelope").onclick = openEnvelope;
     $("#btn-reconsider").onclick = () => { ls.del(KEY.rsvp); $("#invite").classList.remove("sealed"); show("invite"); };
 

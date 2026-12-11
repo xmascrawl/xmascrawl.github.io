@@ -44,6 +44,14 @@ That's it. Each photo now appears in the **Crew photos** section on everyone's p
 
 > The anon key is meant to be public, so it's fine in the site's code. The policies above only allow viewing and adding photos, not deleting. You can delete photos yourself in the Supabase dashboard under Storage.
 
+## Seeing who's coming (host only)
+
+Every time someone taps **Accept** or **Decline**, it's saved to your Supabase project. Guests can't see this list. Only you can.
+
+1. Go to **supabase.com/dashboard**, open the **xmas-crawl** project, then **Table Editor**.
+2. Open **rsvp_list** for a clean list with one row per person, showing their latest answer (accepted or declined) and when they answered.
+3. **crawl_rsvps** has the full history, including anyone who changed their mind.
+
 ## Settings in `config.js`
 
 | Setting | What it does |
