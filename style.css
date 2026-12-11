@@ -268,6 +268,13 @@ h1, h2 { font-family: "Mountains of Christmas", cursive; margin: 0; }
 .sleigh span:first-child { font-size: 22px; margin-right: -4px; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
 
+.reset-link {
+  margin-top: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  font: 600 13px "Poppins", sans-serif; color: #fff; background: rgba(255,255,255,.14);
+  border: 1.5px solid rgba(255,255,255,.45);
+}
+.reset-link:hover { background: rgba(255,255,255,.24); }
+
 /* ---------- Phones & touch ---------- */
 .btn-sm { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
 .chip { min-height: 40px; }

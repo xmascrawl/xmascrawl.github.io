@@ -486,6 +486,24 @@
     $("#btn-decline").onclick = () => { ls.set(KEY.rsvp, "declined"); show("declined"); };
     $("#btn-reconsider").onclick = () => { ls.del(KEY.rsvp); show("invite"); };
 
+    // Start over: wipe this phone's RSVP, name and logged drinks (shared crew photos stay)
+    $("#btn-reset").onclick = () => {
+      openModal(`
+        <h2>Start over?</h2>
+        <p>This takes you back to the invitation and clears your name and the drinks you've logged on this phone. Photos already shared with the crew stay in the feed.</p>
+        <div class="btn-row">
+          <button class="btn btn-red" id="confirm-reset">Yes, start over</button>
+          <button class="btn btn-ghost" id="cancel-reset">Cancel</button>
+        </div>`);
+      $("#cancel-reset").onclick = closeModal;
+      $("#confirm-reset").onclick = async () => {
+        $("#confirm-reset").disabled = true;
+        ls.del(KEY.rsvp); ls.del(KEY.name);
+        if (DB.db) await Promise.all(C.stops.map((_, i) => DB.del(photoKey(i)).catch(() => {})));
+        location.replace(location.pathname);
+      };
+    };
+
     $("#stops").addEventListener("click", (e) => {
       const t = e.target.closest("[data-checkin],[data-view],[data-fly],[data-filter]");
       if (!t) return;
